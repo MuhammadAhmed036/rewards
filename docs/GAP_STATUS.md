@@ -7,7 +7,7 @@ Phone verification is out of scope by decision: everything runs on email.
 
 | Area | Requirements | Where |
 |---|---|---|
-| Identity | FR-001 to FR-003, FR-005, FR-006 (same Gmail inbox spelled differently is caught), FR-007, FR-008 (emailed sign-in code, opt-in) | `auth/`, `step-up.test.ts` |
+| Identity | FR-001 to FR-003, FR-005, FR-006 (same Gmail inbox spelled differently is caught), FR-007, FR-008 (authenticator app / TOTP with single-use recovery codes, or an emailed code; both opt-in) | `auth/totp.ts`, `services/totp.ts`, `totp.test.ts`, `totp-login.test.ts`, `step-up.test.ts` |
 | Re-confirm before sensitive actions | Section 8 | `server/auth/reauth.ts` |
 | Tenants, locations, roles | FR-010 to FR-013 (per-location earning rates) | `ledger.ts`, `points.ts` |
 | Own domain and subdomain | FR-014 | `custom-domain.ts`, `middleware.ts` |

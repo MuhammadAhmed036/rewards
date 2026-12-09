@@ -4,6 +4,7 @@ import { users } from "@/server/db/schema";
 import { verifyPassword } from "@/server/auth";
 import { completeSignIn } from "@/server/auth/sign-in";
 import { issueEmailCode, CodeError } from "@/server/services/email-codes";
+import { startTotpChallenge } from "@/server/services/totp";
 import crypto from "crypto";
 import { checkPortalAccess } from "@/server/auth/portal-access";
 import { checkAuthIpRateLimit, checkLoginRateLimit, RateLimitError, rateLimitResponse } from "@/server/security/rate-limit";
@@ -74,6 +75,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // An authenticator app is the stronger second step; if it is set up it replaces the emailed code
+    if (user.totpEnabledAt) {
+      const challengeId = await startTotpChallenge(user.id);
+      return NextResponse.json({
+        success: true,
+        data: { mfaRequired: true, method: "totp", challenge: `${user.id}.${challengeId}` },
+      });
+    }
+
     // Some people ask for an emailed code after the password; the sign-in finishes on /login/verify
     if (user.mfaEmailEnabled) {
       const challengeId = crypto.randomUUID();
@@ -87,7 +97,7 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json({
         success: true,
-        data: { mfaRequired: true, challenge: `${user.id}.${challengeId}`, emailHint: maskEmail(user.email) },
+        data: { mfaRequired: true, method: "email", challenge: `${user.id}.${challengeId}`, emailHint: maskEmail(user.email) },
       });
     }
 

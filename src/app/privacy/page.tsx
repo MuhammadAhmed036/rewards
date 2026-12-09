@@ -51,7 +51,7 @@ export default function PrivacyPage() {
         <li>Your account and points history: while your card is active, so your balance stays correct.</li>
         <li>Link click records: 13 months.</li>
         <li>Messages, feedback and audit records of staff actions: 24 months.</li>
-        <li>Records of things that happened on your card (used to send alerts to the shop's systems): 90 days.</li>
+        <li>Records of things that happened on your card (used to send alerts to the shop&apos;s systems): 90 days.</li>
         <li>Emails we sent you, including their text: 60 days. Emails still waiting to be sent are kept until they go.</li>
         <li>Sign-in sessions: removed as soon as they expire.</li>
         <li>Household invitations nobody opened: removed a month after they expire.</li>

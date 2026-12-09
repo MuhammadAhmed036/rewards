@@ -20,11 +20,16 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Asks for the six-digit code that finishes a sign-in. */
+/** Asks for the code that finishes a sign-in: emailed, or from an authenticator app (or a recovery code). */
 function LoginCodeDialog({ dialog }: { dialog: Extract<NonNullable<SecurityDialog>, { kind: "login-code" }> }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isTotp = dialog.method === "totp";
+  // An authenticator user can also type a recovery code, so letters and a dash are allowed there
+  const [useRecovery, setUseRecovery] = useState(false);
+  const digitsOnly = !isTotp || !useRecovery;
+  const ready = digitsOnly ? code.length === 6 : code.replace(/[^A-Za-z0-9]/g, "").length === 10;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,19 +47,39 @@ function LoginCodeDialog({ dialog }: { dialog: Extract<NonNullable<SecurityDialo
   };
 
   return (
-    <Frame title="Enter your sign-in code">
+    <Frame title={isTotp ? "Enter your authenticator code" : "Enter your sign-in code"}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-zinc-600">We emailed a 6-digit code to {dialog.emailHint}. It works for 10 minutes.</p>
+        <p className="text-sm text-zinc-600">
+          {!isTotp
+            ? `We emailed a 6-digit code to ${dialog.emailHint}. It works for 10 minutes.`
+            : useRecovery
+              ? "Enter one of your recovery codes. Each one works only once."
+              : "Open your authenticator app and enter the 6-digit code it shows for this account."}
+        </p>
         <input
           autoFocus
-          inputMode="numeric"
+          inputMode={digitsOnly ? "numeric" : "text"}
           autoComplete="one-time-code"
-          maxLength={6}
+          autoCapitalize="characters"
+          maxLength={digitsOnly ? 6 : 12}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          aria-label="6-digit code"
-          className={`${field} text-center text-2xl tracking-[0.4em] font-semibold`}
+          onChange={(e) => setCode(digitsOnly ? e.target.value.replace(/\D/g, "") : e.target.value.toUpperCase())}
+          aria-label={digitsOnly ? "6-digit code" : "Recovery code"}
+          className={`${field} text-center font-semibold ${digitsOnly ? "text-2xl tracking-[0.4em]" : "text-lg tracking-widest"}`}
         />
+        {isTotp && (
+          <button
+            type="button"
+            onClick={() => {
+              setUseRecovery(!useRecovery);
+              setCode("");
+              setError(null);
+            }}
+            className="text-sm font-semibold text-evergreen hover:underline cursor-pointer"
+          >
+            {useRecovery ? "Use my authenticator app instead" : "Lost your phone? Use a recovery code"}
+          </button>
+        )}
         {error && <p className="text-sm text-rose-700">{error}</p>}
         <div className="flex gap-2.5">
           <button
@@ -64,7 +89,7 @@ function LoginCodeDialog({ dialog }: { dialog: Extract<NonNullable<SecurityDialo
           >
             Cancel
           </button>
-          <button type="submit" disabled={busy || code.length !== 6} className={`${primary} flex-1`}>
+          <button type="submit" disabled={busy || !ready} className={`${primary} flex-1`}>
             {busy ? "Checking..." : "Sign in"}
           </button>
         </div>

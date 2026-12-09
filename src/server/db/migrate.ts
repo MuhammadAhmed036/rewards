@@ -1,9 +1,7 @@
+import "dotenv/config";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { db, queryClient } from "./index";
 import { sql } from "drizzle-orm";
-import * as dotenv from "dotenv";
-
-dotenv.config();
 
 export async function runMigrations() {
   console.log("⏳ Applying database migrations...");

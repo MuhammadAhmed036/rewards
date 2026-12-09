@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { db, queryClient } from "../src/server/db";
 import { tenants, users, memberships, rewards, locations } from "../src/server/db/schema";
 import { eq } from "drizzle-orm";

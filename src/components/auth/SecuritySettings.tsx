@@ -2,12 +2,22 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { ensureRecentAuth } from "@/lib/security-client";
+import { AuthenticatorSettings } from "./AuthenticatorSettings";
 
 /**
  * Lets someone who works for a business (or an admin) ask for a code emailed to them every time they sign in.
  * Turning it on first sends a code, so it can only be switched on with an inbox that works.
  */
 export function SecuritySettings() {
+  return (
+    <>
+      <AuthenticatorSettings />
+      <EmailCodeSettings />
+    </>
+  );
+}
+
+function EmailCodeSettings() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"idle" | "code">("idle");
@@ -66,7 +76,7 @@ export function SecuritySettings() {
 
   return (
     <section className="mt-6 rounded-3xl bg-white border border-zinc-200 p-5 sm:p-7">
-      <h3 className="font-display text-xl font-bold text-evergreen-deep">Sign-in code</h3>
+      <h3 className="font-display text-xl font-bold text-evergreen-deep">Sign-in code by email</h3>
       <p className="text-sm text-zinc-600 mt-1">
         Extra protection for your login: after your password, we email a 6-digit code to {email}. Someone who steals your password still can not get in.
       </p>

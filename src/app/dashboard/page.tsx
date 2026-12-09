@@ -1476,7 +1476,7 @@ export default function OwnerDashboardPage() {
                     %
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-slate-900">Today's Promotional Store Discount</h3>
+                    <h3 className="font-bold text-sm text-slate-900">Today&apos;s Promotional Store Discount</h3>
                     <p className="text-xs text-slate-600 mt-0.5">
                       Apply a storewide discount across all products for today (e.g. Happy Hour or Daily Special).
                     </p>
@@ -1532,7 +1532,7 @@ export default function OwnerDashboardPage() {
                     {productsList.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="p-8 text-center text-slate-400">
-                          No products found. Click "+ Add Product / Item" to create your menu or service items.
+                          No products found. Click &quot;+ Add Product / Item&quot; to create your menu or service items.
                         </td>
                       </tr>
                     ) : (
@@ -1637,7 +1637,7 @@ export default function OwnerDashboardPage() {
                     <QrCode className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                     <h4 className="text-sm font-bold text-slate-800">No Promotional QR Codes Created Yet</h4>
                     <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-4">
-                      Create a promo QR code for "Buy 3 get 1 free", bonus points, or discounts. Print it out or display on counter for customer scans!
+                      Create a promo QR code for &quot;Buy 3 get 1 free&quot;, bonus points, or discounts. Print it out or display on counter for customer scans!
                     </p>
                     <Button
                       onClick={() => setShowCreatePromoQr(true)}
@@ -2938,7 +2938,7 @@ export default function OwnerDashboardPage() {
                 <label className="font-semibold text-zinc-800 block mb-1">Offer Type</label>
                 <select
                   value={promoOfferType}
-                  onChange={(e) => setPromoOfferType(e.target.value as any)}
+                  onChange={(e) => setPromoOfferType(e.target.value as "points_bonus" | "stamps_bonus" | "free_product" | "discount_promo")}
                   className="w-full h-10 rounded-xl border border-zinc-200 bg-white px-3 text-xs text-zinc-900 font-semibold focus:outline-none focus:ring-1 focus:ring-zinc-900"
                 >
                   <option value="points_bonus">Bonus Points upon Scan</option>
@@ -2981,7 +2981,7 @@ export default function OwnerDashboardPage() {
                     className="bg-white border-zinc-200 text-xs text-zinc-900 rounded-xl focus:ring-1 focus:ring-zinc-900 font-medium"
                   />
                   <p className="text-[11px] text-zinc-500 mt-1">
-                    Awarded instantly to customer's balance through the immutable ledger.
+                    Awarded instantly to customer&apos;s balance through the immutable ledger.
                   </p>
                 </div>
               )}

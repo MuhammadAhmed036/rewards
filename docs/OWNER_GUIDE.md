@@ -52,7 +52,8 @@ Automatic "we miss you" emails: in Earning rules → Extras, set how many days o
 - **Live QR codes** (Settings): each customer's QR changes every 30 seconds so a screenshot is useless. Customers must open their card on their phone.
 
 ## Keeping your account safe
-- Turn on **Sign-in code** (Settings): after your password, we email you a code. Even if someone steals your password they can't get in.
+- Turn on **Authenticator app** (Settings): after your password, you enter the 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator, Authy). Even if someone steals your password or gets into your email, they can't get in. You'll be given 8 recovery codes; keep them somewhere safe, away from your phone. Each one works once if you lose the phone.
+- Or turn on **Sign-in code by email** (Settings): after your password, we email you a code. If both are on, the authenticator app is used.
 - Use a long, unique password. Don't share it. Each team member gets their own login.
 - Check **Ledger → Worth a look** now and then: it lists awards that were unusually large or fast.
 - Settings → *Help from our support team*: our team can only look at your account for the time you choose, and only to read.

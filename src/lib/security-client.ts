@@ -10,7 +10,7 @@
 export type LoginResult = { res: { ok: boolean; status: number }; json: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export type SecurityDialog =
-  | { kind: "login-code"; challenge: string; emailHint: string; done: (result: LoginResult) => void }
+  | { kind: "login-code"; method: "email" | "totp"; challenge: string; emailHint: string; done: (result: LoginResult) => void }
   | { kind: "reauth"; hasPassword: boolean; done: (ok: boolean) => void }
   | null;
 
@@ -31,7 +31,7 @@ export const securityDialogStore = {
   },
 };
 
-/** Same as posting to /api/v1/auth/login, but asks for the emailed code when the account needs one. */
+/** Same as posting to /api/v1/auth/login, but asks for the emailed or authenticator code when the account needs one. */
 export async function loginRequest(body: Record<string, unknown>): Promise<LoginResult> {
   const res = await fetch("/api/v1/auth/login", {
     method: "POST",
@@ -43,8 +43,9 @@ export async function loginRequest(body: Record<string, unknown>): Promise<Login
     return new Promise<LoginResult>((resolve) => {
       securityDialogStore.set({
         kind: "login-code",
+        method: json.data.method === "totp" ? "totp" : "email",
         challenge: json.data.challenge,
-        emailHint: json.data.emailHint,
+        emailHint: json.data.emailHint ?? "",
         done: (result) => {
           securityDialogStore.set(null);
           resolve(result);

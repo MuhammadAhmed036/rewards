@@ -6,6 +6,7 @@ import {
   boolean,
   timestamp,
   integer,
+  bigint,
   jsonb,
   uniqueIndex,
   index,
@@ -29,6 +30,14 @@ export const users = pgTable(
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     // Sign-in asks for a code emailed to this address after the password (FR-008). Opt-in.
     mfaEmailEnabled: boolean("mfa_email_enabled").default(false).notNull(),
+    // Authenticator app (TOTP, FR-008). The secret is stored encrypted (secret-box); it only counts once
+    // totp_enabled_at is set, which happens after the person types a first valid code to prove the app works.
+    totpSecret: text("totp_secret"),
+    totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
+    // Newest 30-second step already accepted, so a code can never be used twice
+    totpLastStep: bigint("totp_last_step", { mode: "number" }),
+    // SHA-256 hashes of the unused single-use recovery codes
+    totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>().default([]).notNull(),
     // Works for the platform's support team: can look at a business only while its owner has allowed it (FR, section 4)
     isSupportAgent: boolean("is_support_agent").default(false).notNull(),
     // Optional, for birthday treats; no year is stored (data minimisation)
