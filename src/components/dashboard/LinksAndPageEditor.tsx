@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Smartphone, Monitor, Star, Globe, ArrowRight, HelpCircle, Save, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 import { InstagramIcon, FacebookIcon } from "@/components/ui/icons";
 import { BusinessLogo } from "@/components/brand/BusinessLogo";
+import { googleReviewDisplayValue, isGooglePlaceId, normaliseGoogleReviewInput } from "@/lib/google-place";
 
 export interface LinkConfig {
   type: "google_review" | "instagram" | "facebook" | "website" | "other";
@@ -44,7 +45,7 @@ const META: Record<string, { title: string; icon: React.ComponentType<{ classNam
     title: "Google review",
     icon: Star,
     color: "text-amber-500 fill-amber-500",
-    placeholder: "https://g.page/r/your-code/review",
+    placeholder: "Your Place ID, e.g. ChIJZzKktu2n3zgRUkWn3sBNOg8",
   },
   instagram: { title: "Instagram", icon: InstagramIcon, color: "text-pink-600", placeholder: "https://instagram.com/yourbusiness" },
   facebook: { title: "Facebook", icon: FacebookIcon, color: "text-blue-600", placeholder: "https://facebook.com/yourbusiness" },
@@ -52,12 +53,17 @@ const META: Record<string, { title: string; icon: React.ComponentType<{ classNam
   other: { title: "Other link", icon: Globe, color: "text-slate-600", placeholder: "https://..." },
 };
 
+/** What the owner sees in the box, and what is saved from it. */
+const displayUrl = (type: LinkConfig["type"], url: string) => (type === "google_review" ? googleReviewDisplayValue(url) : url);
+const savedUrl = (type: LinkConfig["type"], url: string) => (type === "google_review" ? normaliseGoogleReviewInput(url) : url.trim());
+
 function normalise(links: LinkConfig[]): LinkConfig[] {
   const source = links.length > 0 ? links : DEFAULT_LINKS;
   return source.map((l) => ({
     type: l.type,
     label: l.label,
-    url: PLACEHOLDER_URLS.has((l.url || "").trim()) ? "" : l.url || "",
+    // Google review shows just the Place ID; the full link is rebuilt when saving
+    url: PLACEHOLDER_URLS.has((l.url || "").trim()) ? "" : displayUrl(l.type, l.url || ""),
     // An unfinished example link is never live
     enabled: PLACEHOLDER_URLS.has((l.url || "").trim()) ? false : l.enabled,
     sortOrder: l.sortOrder,
@@ -69,6 +75,9 @@ function problemFor(link: LinkConfig): string | null {
   if (!link.enabled) return null;
   const url = link.url.trim();
   if (!url) return "Add your link, or switch this button off.";
+  if (link.type === "google_review") {
+    return isGooglePlaceId(url) || /^https:\/\//i.test(url) ? null : "Enter your Google Place ID (it looks like ChIJ...).";
+  }
   if (!/^https:\/\//i.test(url)) return "The link must start with https://";
   return null;
 }
@@ -114,7 +123,7 @@ export function LinksAndPageEditor({ businessName, brandPrimaryHex, logoUrl, ini
     setSaving(true);
     setSaveError(null);
     try {
-      await onSave(links.map((l) => ({ ...l, label: l.label.trim(), url: l.url.trim() })));
+      await onSave(links.map((l) => ({ ...l, label: l.label.trim(), url: savedUrl(l.type, l.url) })));
       setDirty(false);
       setShowProblems(false);
       const live = links.filter((l) => l.enabled && l.url.trim());
@@ -152,7 +161,8 @@ export function LinksAndPageEditor({ businessName, brandPrimaryHex, logoUrl, ini
               const meta = META[link.type] || META.other;
               const Icon = meta.icon;
               const problem = showProblems ? problemFor(link) : null;
-              const canTest = /^https:\/\/\S+$/i.test(link.url.trim());
+              const testUrl = savedUrl(link.type, link.url);
+              const canTest = /^https:\/\/\S+$/i.test(testUrl);
 
               return (
                 <div key={link.type} className="p-4 rounded-2xl border border-zinc-200 bg-zinc-50/50 space-y-3">
@@ -189,11 +199,15 @@ export function LinksAndPageEditor({ businessName, brandPrimaryHex, logoUrl, ini
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-slate-500 block mb-1">Link</label>
+                    <label className="text-xs font-medium text-slate-500 block mb-1">
+                      {link.type === "google_review" ? "Google Place ID" : "Link"}
+                    </label>
                     <div className="flex gap-2">
                       <Input
-                        type="url"
-                        inputMode="url"
+                        type={link.type === "google_review" ? "text" : "url"}
+                        inputMode={link.type === "google_review" ? "text" : "url"}
+                        autoCapitalize="off"
+                        spellCheck={false}
                         placeholder={meta.placeholder}
                         value={link.url}
                         onChange={(e) => handleUpdate(idx, { url: e.target.value })}
@@ -202,7 +216,7 @@ export function LinksAndPageEditor({ businessName, brandPrimaryHex, logoUrl, ini
                       />
                       {canTest && (
                         <a
-                          href={link.url.trim()}
+                          href={testUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:border-evergreen"
@@ -225,10 +239,17 @@ export function LinksAndPageEditor({ businessName, brandPrimaryHex, logoUrl, ini
                     <div className="text-xs text-slate-600 flex gap-1.5 pt-1 leading-relaxed">
                       <HelpCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400" />
                       <span>
-                        Signed in to your Google Business Profile, search your business on Google and tap{" "}
-                        <strong>Ask for reviews</strong>, then copy the link (it looks like{" "}
-                        <code>https://g.page/r/…/review</code>). Or use your Place ID:{" "}
-                        <code>https://search.google.com/local/writereview?placeid=YOUR_ID</code>
+                        Paste only your <strong>Place ID</strong> (it starts with <code>ChIJ</code>). We make the review link for you.
+                        To find it, open{" "}
+                        <a
+                          href="https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-evergreen underline"
+                        >
+                          Google&rsquo;s Place ID Finder
+                        </a>
+                        , search your business and copy the ID shown. A link such as <code>https://g.page/r/…/review</code> still works too.
                       </span>
                     </div>
                   )}

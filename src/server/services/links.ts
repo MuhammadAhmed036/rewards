@@ -3,6 +3,7 @@ import { businessLinks, linkClickEvents } from "../db/schema";
 import { RequestContext, assertCan } from "../security/permissions";
 import { eq, and, sql, asc, gte, lte, inArray } from "drizzle-orm";
 import { logAuditEvent } from "./audit";
+import { normaliseGoogleReviewInput } from "@/lib/google-place";
 
 export type LinkType = "google_review" | "instagram" | "facebook" | "website" | "other";
 
@@ -141,9 +142,12 @@ export interface UpdateLinkInput {
   locationId?: string | null;
 }
 
-export async function updateBusinessLinks(ctx: RequestContext, links: UpdateLinkInput[]) {
+export async function updateBusinessLinks(ctx: RequestContext, rawLinks: UpdateLinkInput[]) {
   assertCan(ctx, "links.manage");
   if (!ctx.tenantId) throw new Error("tenantId required");
+
+  // An owner may give just their Google Place ID; the full review link is built here, so it is always the same shape.
+  const links = rawLinks.map((l) => (l.type === "google_review" ? { ...l, url: normaliseGoogleReviewInput(l.url) } : l));
 
   const types = new Set<string>();
   for (const l of links) {
@@ -152,7 +156,7 @@ export async function updateBusinessLinks(ctx: RequestContext, links: UpdateLink
     if (l.enabled) {
       const val = validateLinkUrl(l.type, l.url);
       if (!val.valid) {
-        throw new Error(`${l.label}: ${val.error}`);
+        throw new Error(`${l.label}: ${l.type === "google_review" && !l.url.includes("://") ? "Enter your Google Place ID (it looks like ChIJ...)" : val.error}`);
       }
     }
   }

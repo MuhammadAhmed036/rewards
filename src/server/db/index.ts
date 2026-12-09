@@ -3,13 +3,8 @@ import postgres from "postgres";
 import * as schema from "./schema";
 import { sql } from "drizzle-orm";
 
-// No built-in fallback password: a missing DATABASE_URL must fail loudly at runtime instead of silently
-// using a known one. `next build` only imports this module (it never queries), so a build on a host where
-// the variable isn't available yet (for example a preview deploy) is allowed through with a placeholder
-// that cannot connect anywhere.
-const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
-const connectionString =
-  process.env.DATABASE_URL || (isBuildPhase ? "postgres://build-placeholder@127.0.0.1:1/none" : undefined);
+// No built-in fallback: a missing DATABASE_URL must fail loudly instead of silently using a known password.
+const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
   throw new Error("DATABASE_URL is required. Copy .env.example to .env and set it.");
 }
